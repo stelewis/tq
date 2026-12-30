@@ -6,7 +6,6 @@ use std::process::Command;
 use serde::Serialize;
 
 use crate::error::DevError;
-use crate::native_env;
 
 /// A fully resolved subprocess invocation: explicit program, argv, and
 /// environment additions.
@@ -95,7 +94,6 @@ impl Invocation {
         command
             .args(&self.args)
             .current_dir(repo_root)
-            .envs(native_env::native_build_env())
             .envs(self.env.iter().map(|(key, value)| (key, value)));
         command
     }

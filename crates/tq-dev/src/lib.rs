@@ -10,7 +10,6 @@ pub mod error;
 pub mod external_pins;
 pub mod invocation;
 pub mod manifest;
-pub mod native_env;
 pub mod parse;
 pub mod pins;
 pub mod policy;

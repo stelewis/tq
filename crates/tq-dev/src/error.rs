@@ -52,6 +52,4 @@ pub enum DevError {
     ArtifactPolicyViolation { details: String },
     #[error("repository policy check failed:\n{details}")]
     PolicyViolation { details: String },
-    #[error("missing native build prerequisites:\n{details}")]
-    MissingBuildPrerequisites { details: String },
 }

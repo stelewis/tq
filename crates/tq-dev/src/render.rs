@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::action::ActionPlan;
 use crate::audit::{AuditReport, AuditStatus};
 use crate::check::{CheckPlan, CheckReport, CheckStatus};
-use crate::doctor::{DoctorCheck, DoctorReport, PresenceState, ToolAssessment, VersionState};
+use crate::doctor::{DoctorCheck, DoctorReport, VersionState};
 use crate::error::DevError;
 use crate::external_pins::{ExternalPin, ExternalPinReport, ExternalPinStatus};
 
@@ -255,9 +255,9 @@ pub fn doctor_document(report: &DoctorReport) -> Document {
                 .iter()
                 .map(|check| {
                     vec![
-                        assessment_status(&check.assessment).to_owned(),
+                        check.assessment.state.status().to_owned(),
                         check.tool.clone(),
-                        required_cell(&check.assessment),
+                        check.assessment.required.to_string(),
                         installed_cell(check),
                     ]
                 })
@@ -272,34 +272,12 @@ pub fn doctor_document(report: &DoctorReport) -> Document {
     }
 }
 
-const fn assessment_status(assessment: &ToolAssessment) -> &'static str {
-    match assessment {
-        ToolAssessment::Version { state, .. } => state.status(),
-        ToolAssessment::Presence { state } => state.status(),
-    }
-}
-
-fn required_cell(assessment: &ToolAssessment) -> String {
-    match assessment {
-        ToolAssessment::Version { required, .. } => required.to_string(),
-        ToolAssessment::Presence { .. } => "installed".to_owned(),
-    }
-}
-
-/// A met requirement reports itself back, so an `ok` row shows the version or
-/// presence the check confirmed rather than an empty cell.
 fn installed_cell(check: &DoctorCheck) -> String {
-    match &check.assessment {
-        ToolAssessment::Version { required, state } => match state {
-            VersionState::Satisfied => required.to_string(),
-            VersionState::Mismatched { installed } => installed.to_string(),
-            VersionState::Unreadable | VersionState::Failed => "unknown".to_owned(),
-            VersionState::Missing => "not found".to_owned(),
-        },
-        ToolAssessment::Presence { state } => match state {
-            PresenceState::Satisfied => "installed".to_owned(),
-            PresenceState::Missing => "not found".to_owned(),
-        },
+    match &check.assessment.state {
+        VersionState::Satisfied => check.assessment.required.to_string(),
+        VersionState::Mismatched { installed } => installed.to_string(),
+        VersionState::Unreadable | VersionState::Failed => "unknown".to_owned(),
+        VersionState::Missing => "not found".to_owned(),
     }
 }
 
@@ -521,7 +499,7 @@ fn short_revision(revision: &str) -> String {
 #[cfg(test)]
 mod tests {
     use crate::action::{ActionPlan, PlannedAction};
-    use crate::doctor::{DoctorCheck, DoctorReport, PresenceState, ToolAssessment, VersionState};
+    use crate::doctor::{DoctorCheck, DoctorReport, ToolAssessment, VersionState};
     use crate::invocation::Invocation;
     use crate::manifest::ToolVersion;
 
@@ -534,19 +512,11 @@ mod tests {
     fn pinned(tool: &str, pin: &str, state: VersionState) -> DoctorCheck {
         DoctorCheck::new(
             tool,
-            ToolAssessment::Version {
+            ToolAssessment {
                 required: version(pin),
                 state,
             },
             "Update the Rust toolchain.",
-        )
-    }
-
-    fn presence(tool: &str, state: PresenceState) -> DoctorCheck {
-        DoctorCheck::new(
-            tool,
-            ToolAssessment::Presence { state },
-            "Install the required tool.",
         )
     }
 
@@ -604,8 +574,6 @@ mod tests {
             pinned("rustc", "1.96.1", VersionState::Satisfied),
             pinned("actionlint", "1.7.12", VersionState::Unreadable),
             pinned("uv", "0.9.7", VersionState::Missing),
-            presence("pkg-config", PresenceState::Satisfied),
-            presence("openssl@3", PresenceState::Missing),
         ]);
 
         let output = doctor_document(&report).to_markdown();
@@ -613,15 +581,13 @@ mod tests {
         assert!(output.contains("| ok | rustc | 1.96.1 | 1.96.1 |"));
         assert!(output.contains("| unreadable | actionlint | 1.7.12 | unknown |"));
         assert!(output.contains("| missing | uv | 0.9.7 | not found |"));
-        assert!(output.contains("| ok | pkg-config | installed | installed |"));
-        assert!(output.contains("| missing | openssl@3 | installed | not found |"));
     }
 
     #[test]
     fn serialized_reports_describe_requirements_and_states_by_tag() {
         let json = to_json(&unhealthy_report()).expect("doctor report should serialize");
 
-        assert!(json.contains("\"requirement\": \"version\""));
+        assert!(json.contains("\"required\": \"1.96.1\""));
         assert!(json.contains("\"status\": \"mismatched\""));
         assert!(json.contains("\"installed\": \"1.95.0\""));
     }

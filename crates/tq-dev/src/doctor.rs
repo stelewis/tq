@@ -8,7 +8,6 @@ use crate::error::DevError;
 use crate::invocation;
 use crate::label::labeled_enum;
 use crate::manifest::{DevToolsManifest, NodeToolchain, ToolVersion};
-use crate::native_env;
 
 labeled_enum! {
     pub(crate) enum DoctorStatus {
@@ -29,7 +28,7 @@ impl DoctorCheck {
     pub(crate) fn new(tool: &str, assessment: ToolAssessment, remediation: &str) -> Self {
         Self {
             tool: tool.to_owned(),
-            remediation: (!assessment.is_satisfied()).then(|| remediation.to_owned()),
+            remediation: (!assessment.state.is_satisfied()).then(|| remediation.to_owned()),
             assessment,
         }
     }
@@ -41,15 +40,9 @@ impl DoctorCheck {
 /// manifest values and parsed versions. Captured output and paths stop at the
 /// probe boundary.
 #[derive(Debug, Eq, PartialEq, Serialize)]
-#[serde(tag = "requirement", rename_all = "kebab-case")]
-pub(crate) enum ToolAssessment {
-    Version {
-        required: ToolVersion,
-        state: VersionState,
-    },
-    Presence {
-        state: PresenceState,
-    },
+pub(crate) struct ToolAssessment {
+    pub(crate) required: ToolVersion,
+    pub(crate) state: VersionState,
 }
 
 #[derive(Debug, Eq, PartialEq, Serialize)]
@@ -78,44 +71,6 @@ impl VersionState {
 
     const fn is_satisfied(&self) -> bool {
         matches!(self, Self::Satisfied)
-    }
-}
-
-#[derive(Debug, Eq, PartialEq, Serialize)]
-#[serde(tag = "status", rename_all = "kebab-case")]
-pub(crate) enum PresenceState {
-    #[serde(rename = "ok")]
-    Satisfied,
-    Missing,
-}
-
-impl PresenceState {
-    pub(crate) const fn status(&self) -> &'static str {
-        match self {
-            Self::Satisfied => "ok",
-            Self::Missing => "missing",
-        }
-    }
-
-    const fn is_satisfied(&self) -> bool {
-        matches!(self, Self::Satisfied)
-    }
-
-    const fn from_presence(is_present: bool) -> Self {
-        if is_present {
-            Self::Satisfied
-        } else {
-            Self::Missing
-        }
-    }
-}
-
-impl ToolAssessment {
-    pub(crate) const fn is_satisfied(&self) -> bool {
-        match self {
-            Self::Version { state, .. } => state.is_satisfied(),
-            Self::Presence { state } => state.is_satisfied(),
-        }
     }
 }
 
@@ -153,7 +108,7 @@ impl DoctorSummary {
     fn from_checks(checks: &[DoctorCheck]) -> Self {
         let ok = checks
             .iter()
-            .filter(|check| check.assessment.is_satisfied())
+            .filter(|check| check.assessment.state.is_satisfied())
             .count();
         let unhealthy = checks.len() - ok;
 
@@ -193,7 +148,7 @@ pub fn diagnose_automation(repo_root: &Path) -> Result<DoctorReport, DevError> {
 pub fn diagnose(repo_root: &Path) -> Result<DoctorReport, DevError> {
     let manifest = DevToolsManifest::load(repo_root)?;
     let node = NodeToolchain::load(repo_root)?;
-    let mut checks = vec![
+    let checks = vec![
         version_check(
             "rustc",
             &manifest.rust,
@@ -258,11 +213,7 @@ pub fn diagnose(repo_root: &Path) -> Result<DoctorReport, DevError> {
             &["audit", "--version"],
             "Install the pinned cargo-audit version with Cargo or your environment manager.",
         ),
-        pkg_config_check(),
     ];
-    if cfg!(target_os = "macos") {
-        checks.push(homebrew_openssl_check());
-    }
 
     Ok(DoctorReport::new(checks))
 }
@@ -276,7 +227,7 @@ fn version_check(
 ) -> DoctorCheck {
     DoctorCheck::new(
         tool,
-        ToolAssessment::Version {
+        ToolAssessment {
             required: expected.clone(),
             state: reported_version_state(expected, program, args),
         },
@@ -320,7 +271,7 @@ fn version_from_output(output: &str) -> Option<ToolVersion> {
 fn python_check(expected: &ToolVersion) -> DoctorCheck {
     DoctorCheck::new(
         "python",
-        ToolAssessment::Version {
+        ToolAssessment {
             required: expected.clone(),
             state: classify_python_probe(invocation::probe(
                 "uv",
@@ -339,26 +290,6 @@ fn classify_python_probe(probe: std::io::Result<invocation::Captured>) -> Versio
     }
 }
 
-fn pkg_config_check() -> DoctorCheck {
-    DoctorCheck::new(
-        "pkg-config",
-        ToolAssessment::Presence {
-            state: PresenceState::from_presence(native_env::pkg_config_path().is_some()),
-        },
-        "Install pkg-config or pkgconf with the system package manager.",
-    )
-}
-
-fn homebrew_openssl_check() -> DoctorCheck {
-    DoctorCheck::new(
-        "openssl@3",
-        ToolAssessment::Presence {
-            state: PresenceState::from_presence(native_env::homebrew_openssl_prefix().is_some()),
-        },
-        "Install openssl@3 with Homebrew.",
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use std::io;
@@ -366,7 +297,7 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        PresenceState, ToolAssessment, VersionState, classify_python_probe, classify_version_probe,
+        ToolAssessment, VersionState, classify_python_probe, classify_version_probe,
         version_from_output,
     };
     use crate::invocation::Captured;
@@ -393,9 +324,9 @@ mod tests {
     }
 
     #[test]
-    fn assessments_pair_each_requirement_with_only_its_valid_states() {
+    fn assessments_report_required_and_mismatched_versions() {
         assert_eq!(
-            serde_json::to_value(ToolAssessment::Version {
+            serde_json::to_value(ToolAssessment {
                 required: version("1.96.1"),
                 state: VersionState::Mismatched {
                     installed: version("1.95.0"),
@@ -403,17 +334,9 @@ mod tests {
             })
             .expect("assessment serializes"),
             json!({
-                "requirement": "version",
                 "required": "1.96.1",
                 "state": {"status": "mismatched", "installed": "1.95.0"}
             })
-        );
-        assert_eq!(
-            serde_json::to_value(ToolAssessment::Presence {
-                state: PresenceState::Satisfied,
-            })
-            .expect("assessment serializes"),
-            json!({"requirement": "presence", "state": {"status": "ok"}})
         );
     }
 

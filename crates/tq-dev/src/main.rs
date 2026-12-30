@@ -17,8 +17,8 @@ use tq_dev::error::DevError;
 use tq_dev::render::{self, OutputMode};
 use tq_dev::runtime_deps::RuntimeDependencyChange;
 use tq_dev::{
-    artifacts, check, cleanup, dependabot, doctor, external_pins, native_env, pins, policy,
-    release, runtime_deps, setup, update, workspace_version,
+    artifacts, check, cleanup, dependabot, doctor, external_pins, pins, policy, release,
+    runtime_deps, setup, update, workspace_version,
 };
 
 const EXIT_FINDINGS: u8 = 1;
@@ -324,12 +324,7 @@ fn run(cli: Cli) -> Result<Outcome, DevError> {
         Command::Release { command } => run_release(&command),
         Command::ChangeScope(args) => run_change_scope(&args),
         Command::RuntimeDeps(args) => run_runtime_deps(&args),
-        Command::Setup(args) => {
-            if !args.dry_run {
-                native_env::verify_build_prerequisites()?;
-            }
-            run_mutation(&args, &setup::plan())
-        }
+        Command::Setup(args) => run_mutation(&args, &setup::plan()),
     }
 }
 
