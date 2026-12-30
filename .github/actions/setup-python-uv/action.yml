@@ -5,7 +5,7 @@ inputs:
   python-version:
     description: Python version to install
     required: false
-    default: "3.15.1"
+    default: "3.15.3"
   sync-project:
     description: Whether to install the repository environment with uv sync
     required: false
@@ -13,7 +13,7 @@ inputs:
   uv-version:
     description: uv version to install
     required: false
-    default: "0.13.5"
+    default: "0.14.0"
 
 runs:
   using: composite
@@ -24,7 +24,7 @@ runs:
         python-version: ${{ inputs.python-version }}
 
     - name: Set up uv
-      uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         enable-cache: true
         version: ${{ inputs.uv-version }}

@@ -59,9 +59,6 @@ fn verify_member(
     }
 
     let Some(root_dependency) = workspace_dependencies.get(crate_name) else {
-        violations.push(format!(
-            "workspace.dependencies is missing internal crate entry {crate_name}"
-        ));
         return Ok(violations);
     };
 

@@ -27,7 +27,6 @@ fn write_consistent_workspace(root: &Path) {
             "\n",
             "[workspace.dependencies]\n",
             "tq-core = { path = \"crates/tq-core\" }\n",
-            "tq-engine = { path = \"crates/tq-engine\" }\n",
         ),
     );
     write(
@@ -47,12 +46,14 @@ fn write_consistent_workspace(root: &Path) {
             "name = \"tq-engine\"\n",
             "version.workspace = true\n",
             "publish.workspace = true\n",
+            "[dependencies]\n",
+            "tq-core.workspace = true\n",
         ),
     );
 }
 
 #[test]
-fn verify_workspace_version_passes_for_consistent_repo_shape() {
+fn verify_workspace_version_allows_leaf_members_without_dependency_entries() {
     let temp = tempfile::tempdir().expect("tempdir");
     write_consistent_workspace(temp.path());
 

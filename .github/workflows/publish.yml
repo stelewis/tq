@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 env:
-  PUBLISH_PYTHON_VERSION: "3.15.1"
-  PUBLISH_UV_VERSION: "0.13.5"
+  PUBLISH_PYTHON_VERSION: "3.15.3"
+  PUBLISH_UV_VERSION: "0.14.0"
 
 jobs:
   prepare:
@@ -176,7 +176,7 @@ jobs:
 
       - &setup-uv
         name: Setup uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: ${{ env.PUBLISH_UV_VERSION }}
@@ -380,12 +380,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          verify_root="$RUNNER_TEMP/pypi-verify"
-          rm -rf "$verify_root"
-          mkdir -p "$verify_root"
-
           for attempt in 1 2 3 4 5; do
-            rm -f "$verify_root"/*
+            verify_root="$(mktemp -d "${RUNNER_TEMP:?}/pypi-verify.XXXXXXXX")"
 
             if python -m pip download --no-deps --only-binary=:all: "tqlint==$RELEASE_TAG" -d "$verify_root"; then
               break

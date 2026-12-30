@@ -11,7 +11,6 @@ description = "Strict configuration loading and validation for tq"
 exclude = ["tests/**"]
 
 [dependencies]
-serde.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 tq-core.workspace = true

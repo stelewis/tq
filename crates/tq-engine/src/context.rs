@@ -110,6 +110,6 @@ impl AnalysisContext {
     #[must_use]
     pub fn known_target_package_paths(&self) -> &[RelativePathBuf] {
         self.target()
-            .map_or_else(|| &[], TargetContext::known_target_package_paths)
+            .map_or(&[], TargetContext::known_target_package_paths)
     }
 }
