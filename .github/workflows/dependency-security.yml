@@ -1,0 +1,75 @@
+name: Dependency Security
+
+"on":
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-security-advisories:
+    name: Rust advisory and policy scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust toolchain
+        uses: ./.github/actions/setup-rust
+
+      - name: Setup Rust security tools
+        uses: ./.github/actions/setup-rust-security-tools
+
+      - name: Cargo audit
+        run: cargo audit -D warnings
+
+      - name: Cargo deny
+        run: cargo deny check
+
+  python-security:
+    name: Python dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python and uv
+        uses: ./.github/actions/setup-python-uv
+        with:
+          sync-project: "false"
+
+      - name: Audit Python dependencies
+        run: uv audit --locked
+
+  docs-security:
+    name: Docs dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup docs audit toolchain
+        uses: ./.github/actions/setup-docs
+        with:
+          install-dependencies: "false"
+
+      - name: Audit docs dependencies
+        run: npm audit --package-lock-only

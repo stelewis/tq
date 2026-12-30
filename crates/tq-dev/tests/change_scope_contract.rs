@@ -64,6 +64,15 @@ fn classifies_docs_only_and_scoped_policy_inputs() {
 }
 
 #[test]
+fn scheduled_audit_changes_enable_both_scoped_security_checks() {
+    let scope = classify_paths([changed_path(".github/workflows/dependency-security.yml")])
+        .expect("scheduled workflow should classify");
+    assert!(scope.unknown_paths.is_empty());
+    assert!(scope.rust_security.should_run());
+    assert!(scope.docs_security.should_run());
+}
+
+#[test]
 fn unknown_paths_enable_every_safety_gate() {
     let unknown = changed_path("new-automation/policy.toml");
     let scope = classify_paths([unknown.clone()]).expect("path should classify");

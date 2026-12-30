@@ -556,8 +556,10 @@ jobs:
         if: ${{ needs.change-scope.outputs.rust_security == 'true' }}
         uses: ./.github/actions/setup-rust
 
-      - name: Setup Python + uv + deps
+      - name: Setup Python and uv for lockfile audit
         uses: ./.github/actions/setup-python-uv
+        with:
+          sync-project: "false"
 
       - name: Setup Rust security tools
         if: ${{ needs.change-scope.outputs.rust_security == 'true' }}
@@ -568,6 +570,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
+
+      - name: Audit Python dependencies
+        run: uv audit --locked
 
       - name: Cargo audit
         if: ${{ needs.change-scope.outputs.rust_security == 'true' }}
@@ -600,7 +605,7 @@ jobs:
             echo "- Docs sync contracts: ${{ needs.change-scope.outputs.docs_sync }}"
             echo "- Docs site build: ${{ needs.change-scope.outputs.docs_build }}"
             echo
-            echo "Secret scanning remains unconditional in main CI."
+            echo "Secret scanning and Python dependency auditing run on every change."
           } >> "$GITHUB_STEP_SUMMARY"
 
   automation-policy:

@@ -58,56 +58,15 @@ Why this matters:
 - prevents local actions from drifting outside automated dependency updates,
 - keeps workflow and composite-action maintenance in one explicit policy surface,
 
-## Frozen pin drift visibility
+## Dependency advisories
 
-Policy file: [pinned external dependency drift](https://github.com/stelewis/tq/blob/main/.github/workflows/pinned-external-dependency-drift.yml)
+Dependabot proposes weekly updates for GitHub Actions, pre-commit hooks, Rust, Python and npm. CI enforces immutable action and hook refs independently of version updates.
 
-Pinned GitHub Action refs and frozen pre-commit hook revs must be reviewed for upstream drift on a schedule, even when they are already commit-pinned.
+The [dependency security workflow](https://github.com/stelewis/tq/blob/main/.github/workflows/dependency-security.yml) runs independent scans weekly and on demand so new advisories are visible even when the lockfiles do not change.
 
-Enforcement:
-
-- the scheduled workflow writes a summary, opens or refreshes a tracking issue when drift is detected, and fails so stale pins stay visible.
-
-Why this matters:
-
-- commit pinning prevents mutable ref drift but does not keep versions current,
-- scheduled review catches stale frozen refs that live outside lockfiles,
-- a single tracking issue keeps maintenance visible without scattering ad hoc reminders.
-
-## Rust advisory visibility
-
-Policy file: [Rust security advisories](https://github.com/stelewis/tq/blob/main/.github/workflows/rust-security-advisories.yml)
-
-Rust advisory and dependency-policy scans must run on a weekly schedule and on demand, with the main CI pipeline re-running them when Rust dependency or Rust security-policy surfaces change.
-
-Enforcement:
-
-- the scheduled workflow runs `cargo audit -D warnings` and `cargo deny check` weekly and on demand.
-- the main CI workflow reruns both scanners when `Cargo.lock`, any `Cargo.toml`, `deny.toml`, or the Rust security workflow and action definitions change.
-
-Why this matters:
-
-- new RustSec advisories can be published without any repository changes,
-- path-gated PR and push checks preserve fast feedback on unrelated changes while still blocking risky dependency and policy edits,
-- Dependabot and stale-version checks help with version drift but do not replace repo-owned advisory scanning,
-- weekly review keeps lockfile risk visible between ordinary development activity.
-
-## Docs dependency advisory visibility
-
-Policy file: [Docs security workflow](https://github.com/stelewis/tq/blob/main/.github/workflows/docs-security.yml)
-
-Docs toolchain advisory scans must run on a weekly schedule and on demand, with the main CI pipeline re-running them only when Node or docs-toolchain dependency surfaces change.
-
-Enforcement:
-
-- the scheduled workflow runs `npm audit --package-lock-only` weekly and on demand.
-- the main CI workflow reruns `npm audit --package-lock-only` when `package.json`, `package-lock.json`, or the docs-toolchain workflow and action definitions change.
-
-Why this matters:
-
-- new npm advisories can be published without any repository changes,
-- path-gated checks keep unrelated Rust and content PRs from being blocked by docs-only ecosystem churn,
-- lockfile-only auditing keeps the docs dependency review surface explicit without paying for an unnecessary full install.
+- Rust: `cargo audit -D warnings` and `cargo deny check` also run in CI on Rust dependency and security-policy changes.
+- Python: `uv audit --locked` runs on every CI change, including development dependencies.
+- Docs: `npm audit --package-lock-only` also runs in CI on Node dependency and docs-toolchain changes.
 
 ## Release provenance policy
 

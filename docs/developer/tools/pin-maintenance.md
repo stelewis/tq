@@ -9,18 +9,15 @@ This guide covers:
 - frozen pre-commit hook revs in `.pre-commit-config.yaml`
 - Rust maintenance tool versions in `.github/actions/setup-rust-maintenance-tools/action.yml`
 - actionlint and ShellCheck versions in `.github/dev-tools.toml`
-- scheduled drift reporting for those pinned refs
+- scheduled review of Rust maintenance tools
 
 ## Enforcement and visibility
 
-The repository uses four separate controls so frozen refs stay both strict and maintainable:
-
 - [Pinned Actions Policy](https://github.com/stelewis/tq/blob/main/.github/workflows/pinned-actions-policy.yml) requires external actions to use full commit SHAs and Docker-backed actions to use SHA-256 image digests.
 - [Frozen Pre-commit Policy](https://github.com/stelewis/tq/blob/main/.github/workflows/frozen-pre-commit-policy.yml) fails if an external pre-commit hook rev is not a full commit SHA.
-- [Pinned External Dependency Drift](https://github.com/stelewis/tq/blob/main/.github/workflows/pinned-external-dependency-drift.yml) makes stale frozen refs visible when they lag the latest upstream SemVer release tag.
 - [Rust Maintenance Tool Pins](https://github.com/stelewis/tq/blob/main/.github/workflows/rust-maintenance-tool-pins.yml) verifies pinned `cargo-audit` and `cargo-deny` release metadata and audits their published Cargo locks. Cargo validates each downloaded crates.io archive against the registry checksum; repository metadata is an admission signal, not proof that an archive matches upstream source.
 
-Dependabot remains the default update path for supported GitHub Action and pre-commit dependencies. Use manual rotation for Docker image digests, urgent updates, drift responses, and any dependency that Dependabot cannot update completely.
+Dependabot proposes weekly updates for GitHub Actions and pre-commit hooks. Run `cargo dev policy audit-external-pins --repo-root .` for an immediate comparison with upstream release tags. Rotate Docker image digests and unsupported refs manually.
 
 Run `cargo update` for the Rust lockfile, then use `cargo dev deps update --dry-run --repo-root .` before applying the remaining repository-owned dependency and toolchain updates. Cargo launches the harness, so the harness does not nest a Cargo lockfile mutation that its parent process would overwrite.
 
@@ -74,8 +71,8 @@ Use a frozen autoupdate flow so the file stays commit-pinned.
 Useful command pattern:
 
 ```bash
-uv run prek pre-commit autoupdate --freeze
-uv run prek pre-commit run --all-files
+uv run --locked prek update --freeze
+uv run --locked prek run --all-files
 ```
 
 Preferred edit shape:
@@ -86,17 +83,9 @@ rev: 0123456789abcdef0123456789abcdef01234567  # frozen: v1.2.3
 
 Do not replace the frozen SHA with a tag. The version comment is documentation only; the SHA is the actual control.
 
-## Responding to drift issues
+## Rust maintenance tool findings
 
-The scheduled external-pin drift workflow opens or refreshes a single tracking issue titled `chore: review frozen external pins` when it detects lagging action or pre-commit refs. The Rust maintenance-tool pin workflow uses the same issue lifecycle with the title `chore: review Rust maintenance tool pins`.
-
-When that issue appears:
-
-1. Prefer the existing Dependabot PR if it already covers the reported dependency.
-2. Rotate remaining stale refs manually using the steps above.
-3. Re-run or wait for the drift workflow after merge so it can close the issue automatically.
-
-If the workflow cannot resolve an upstream SemVer release tag, or cannot derive a supported GitHub remote for a pre-commit repo entry, treat that as a manual review task. Either update the dependency source, or document why the upstream release surface does not fit the repository's frozen-pin maintenance model.
+The scheduled scanner review maintains one issue, `chore: review Rust maintenance tool pins`. Check both version drift and published lockfile findings. A current scanner can still bundle affected dependencies. Record any scoped risk acceptance in the issue and keep the check active until a clean release is available.
 
 ## Review checklist
 

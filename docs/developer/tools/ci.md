@@ -20,6 +20,7 @@ The main CI workflow enforces:
 - build validation via `cargo build`, `uv build --sdist`, a release-wheel matrix for Linux x86_64, macOS x86_64, macOS arm64, and Windows x86_64, artifact policy verification, built artifact entrypoint smoke checks, and Linux wheel plus sdist compatibility smoke checks across Python 3.11 to 3.14
 - secret scanning via `gitleaks` on every push and pull request, with GitHub secret scanning enabled on the repository
 - Rust dependency security checks via `cargo audit` and `cargo deny` only when Rust dependency or Rust security-policy files change
+- Python dependency checks via `uv audit --locked` without installing the project
 - docs dependency security checks via `npm audit --package-lock-only` only when docs dependency or docs-toolchain files change
 
 Separate policy workflows enforce frozen automation refs:
@@ -29,10 +30,8 @@ Separate policy workflows enforce frozen automation refs:
 
 Separate scheduled workflows handle dependency drift and security review outside the main PR and push pipeline:
 
-- weekly Rust advisory and policy scanning via `.github/workflows/rust-security-advisories.yml`, `cargo audit -D warnings`, and `cargo deny check`
-- weekly docs dependency auditing via `.github/workflows/docs-security.yml` and `npm audit --package-lock-only`
+- weekly Rust, Python and docs dependency scans via `.github/workflows/dependency-security.yml`
 - centralized Rust maintenance tool pin, source, and packaged-lock validation for `cargo-audit` and `cargo-deny`
-- frozen GitHub Action and pre-commit pin drift via `.github/workflows/pinned-external-dependency-drift.yml`
 
 For manual rotation and drift response steps, see [Pin maintenance](./pin-maintenance.md).
 
@@ -40,9 +39,9 @@ For manual rotation and drift response steps, see [Pin maintenance](./pin-mainte
 
 Security scanners are treated as CI tooling, not as part of the `tq` runtime contract.
 
-The workspace uses the pinned MSRV from `rust-toolchain.toml`. CI installs `cargo-audit` and `cargo-deny` on stable through `.github/actions/setup-rust-security-tools`, which delegates version pinning to `.github/actions/setup-rust-maintenance-tools/action.yml`, so scanner installation can move independently of the product toolchain. Cargo-audit scans every Cargo.lock entry with warnings denied; cargo-deny evaluates the resolved graph for advisories, bans, licenses, and source policy. Main CI reruns both scanners only when Rust dependency or Rust security-policy surfaces change; the scheduled Rust workflow covers advisory churn between repository changes.
+CI installs `cargo-audit` and `cargo-deny` on stable independently of the workspace toolchain. Cargo-audit scans every `Cargo.lock` entry with warnings denied; cargo-deny evaluates the resolved graph for advisories, bans, licenses, and source policy.
 
-The docs dependency audit uses `npm audit --package-lock-only` and only reruns in main CI when the Node or docs-toolchain surface changes. `package.json` is the sole owner of the Node toolchain: setup-node reads `engines.node` directly, validates that `packageManager` matches that release's bundled npm, and `health doctor` consumes the same fields. The scheduled docs security workflow covers advisory churn for the VitePress toolchain between repository changes. The docs sync and docs build jobs follow the same model: they are skipped unless docs content, docs generator inputs, generated reference outputs, or docs-toolchain files changed.
+`package.json` owns the Node toolchain: setup-node reads `engines.node` directly, validates that `packageManager` matches that release's bundled npm, and `health doctor` consumes the same fields. Docs sync and build jobs run when docs content, generator inputs, generated reference outputs, or docs-toolchain files change.
 
 The `cargo dev change-scope` command owns CI path classification. Unknown changed paths emit a warning and enable every scoped gate, so classification drift cannot skip security or documentation checks. The independent `cargo dev policy verify-automation` gate fails when any tracked path remains unclassified, forcing the change-scope contract to be updated before merge.
 

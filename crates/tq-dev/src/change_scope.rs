@@ -246,7 +246,7 @@ fn is_rust_security_input(path: &str) -> bool {
         || matches!(
             path,
             ".github/workflows/ci.yml"
-                | ".github/workflows/rust-security-advisories.yml"
+                | ".github/workflows/dependency-security.yml"
                 | ".github/actions/setup-rust/action.yml"
                 | ".github/actions/setup-rust-security-tools/action.yml"
                 | ".github/actions/setup-rust-maintenance-tools/action.yml"
@@ -259,7 +259,7 @@ fn is_docs_security_input(path: &str) -> bool {
         "package.json"
             | "package-lock.json"
             | ".github/workflows/ci.yml"
-            | ".github/workflows/docs-security.yml"
+            | ".github/workflows/dependency-security.yml"
             | ".github/workflows/docs-pages.yml"
             | ".github/actions/setup-node/action.yml"
             | ".github/actions/setup-docs/action.yml"
@@ -331,8 +331,7 @@ fn is_known_path(path: &str) -> bool {
         || path.starts_with(".cargo/")
         || matches!(
             path,
-            ".copier-answers.yml"
-                | ".gitattributes"
+            ".gitattributes"
                 | ".gitignore"
                 | ".lycheeignore"
                 | ".markdownlint.yaml"
@@ -396,13 +395,11 @@ fn is_known_workflow_or_action(path: &str) -> bool {
         "dependency-review.yml",
         "docs-external-links.yml",
         "docs-pages.yml",
-        "docs-security.yml",
+        "dependency-security.yml",
         "frozen-pre-commit-policy.yml",
         "pinned-actions-policy.yml",
-        "pinned-external-dependency-drift.yml",
         "publish.yml",
         "rust-maintenance-tool-pins.yml",
-        "rust-security-advisories.yml",
     ];
     const ACTIONS: &[&str] = &[
         "setup-docs/action.yml",
