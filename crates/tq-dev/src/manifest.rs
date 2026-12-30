@@ -112,9 +112,8 @@ pub struct DevToolsManifest {
     pub python: ToolVersion,
     pub uv: ToolVersion,
     pub maturin: ToolVersion,
-    pub actionlint: ToolVersion,
+    pub arbitre: ToolVersion,
     pub shellcheck: ToolVersion,
-    pub(crate) actionlint_image: ContainerImage,
     pub cargo_audit: CratesIoTool,
     pub cargo_deny: CratesIoTool,
 }
@@ -153,24 +152,6 @@ impl CanonicalRepository {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct ContainerImage {
-    repository: String,
-    digest: String,
-}
-
-impl ContainerImage {
-    #[must_use]
-    pub(crate) fn pinned_reference(&self, version: &ToolVersion) -> String {
-        format!(
-            "docker://{}:{}@{}",
-            self.repository,
-            version.as_str(),
-            self.digest
-        )
     }
 }
 
@@ -219,9 +200,8 @@ impl DevToolsManifest {
             uv: version(&["tools", "uv"])?,
 
             maturin: version(&["tools", "maturin"])?,
-            actionlint: version(&["tools", "actionlint"])?,
+            arbitre: version(&["tools", "arbitre"])?,
             shellcheck: version(&["tools", "shellcheck"])?,
-            actionlint_image: container_image(&document, &path)?,
             cargo_audit: maintenance_tool("cargo-audit")?,
             cargo_deny: maintenance_tool("cargo-deny")?,
         })
@@ -231,46 +211,6 @@ impl DevToolsManifest {
     pub fn path(repo_root: &Path) -> PathBuf {
         repo_root.join(DEV_TOOLS_PATH)
     }
-}
-
-fn container_image(document: &toml::Value, path: &Path) -> Result<ContainerImage, DevError> {
-    let repository = parse::required_string(
-        document,
-        &["automation", "actionlint-image", "repository"],
-        path,
-    )?;
-    if repository.is_empty() || repository.contains([':', '@']) {
-        return Err(DevError::InvalidInput {
-            path: path.to_path_buf(),
-            message: "automation.actionlint-image.repository must be an untagged image repository"
-                .to_owned(),
-        });
-    }
-
-    let digest = parse::required_string(
-        document,
-        &["automation", "actionlint-image", "digest"],
-        path,
-    )?;
-    let Some(hash) = digest.strip_prefix("sha256:") else {
-        return Err(DevError::InvalidInput {
-            path: path.to_path_buf(),
-            message: "automation.actionlint-image.digest must use sha256".to_owned(),
-        });
-    };
-    if hash.len() != 64
-        || !hash
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
-        return Err(DevError::InvalidInput {
-            path: path.to_path_buf(),
-            message: "automation.actionlint-image.digest must contain 64 lowercase hexadecimal characters"
-                .to_owned(),
-        });
-    }
-
-    Ok(ContainerImage { repository, digest })
 }
 
 #[cfg(test)]

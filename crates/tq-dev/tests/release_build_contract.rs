@@ -11,8 +11,7 @@ fn release_build_requirements_use_exact_manifest_pins() {
         directory.join("dev-tools.toml"),
         concat!(
             "[schema]\nversion = 1\n",
-            "[tools]\nrust = \"1.99.0\"\npython = \"3.15.0\"\nuv = \"0.13.0\"\nmaturin = \"2.0.0\"\nactionlint = \"1.7.12\"\nshellcheck = \"0.11.0\"\n",
-            "[automation.actionlint-image]\nrepository = \"rhysd/actionlint\"\ndigest = \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+            "[tools]\nrust = \"1.99.0\"\npython = \"3.15.0\"\nuv = \"0.13.0\"\nmaturin = \"2.0.0\"\narbitre = \"3.2.0\"\nshellcheck = \"0.11.0\"\n",
             "[rust-maintenance.cargo-audit]\nversion = \"0.22.2\"\nrepository = \"https://github.com/rustsec/rustsec\"\n",
             "[rust-maintenance.cargo-deny]\nversion = \"0.20.2\"\nrepository = \"https://github.com/EmbarkStudios/cargo-deny\"\n",
         ),

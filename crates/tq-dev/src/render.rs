@@ -572,14 +572,14 @@ mod tests {
     fn every_tool_state_renders_an_installed_cell() {
         let report = DoctorReport::new(vec![
             pinned("rustc", "1.96.1", VersionState::Satisfied),
-            pinned("actionlint", "1.7.12", VersionState::Unreadable),
+            pinned("arbitre", "3.2.0", VersionState::Unreadable),
             pinned("uv", "0.9.7", VersionState::Missing),
         ]);
 
         let output = doctor_document(&report).to_markdown();
 
         assert!(output.contains("| ok | rustc | 1.96.1 | 1.96.1 |"));
-        assert!(output.contains("| unreadable | actionlint | 1.7.12 | unknown |"));
+        assert!(output.contains("| unreadable | arbitre | 3.2.0 | unknown |"));
         assert!(output.contains("| missing | uv | 0.9.7 | not found |"));
     }
 

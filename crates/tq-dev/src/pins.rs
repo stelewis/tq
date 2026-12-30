@@ -45,10 +45,10 @@ pub fn audit_latest(repo_root: &Path) -> Result<AuditReport, DevError> {
         ),
         github_release_pin_check(
             repo_root,
-            "actionlint",
-            "https://github.com/rhysd/actionlint.git",
-            &manifest.actionlint,
-            "Update the actionlint pin and image digest in .github/dev-tools.toml.",
+            "arbitre",
+            "https://github.com/jdx/arbitre.git",
+            &manifest.arbitre,
+            "Update the Arbitre pin and verify its Linux archive checksum in CI.",
         ),
         github_release_pin_check(
             repo_root,

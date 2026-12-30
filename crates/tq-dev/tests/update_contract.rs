@@ -20,8 +20,7 @@ fn write_repository(root: &Path) {
         root,
         ".github/dev-tools.toml",
         concat!(
-            "[schema]\nversion = 1\n[tools]\nrust = \"1.96.1\"\npython = \"3.14.6\"\nuv = \"0.11.28\"\nmaturin = \"1.11.0\"\nactionlint = \"1.7.12\"\nshellcheck = \"0.11.0\"\n",
-            "[automation.actionlint-image]\nrepository = \"rhysd/actionlint\"\ndigest = \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+            "[schema]\nversion = 1\n[tools]\nrust = \"1.96.1\"\npython = \"3.14.6\"\nuv = \"0.11.28\"\nmaturin = \"1.11.0\"\narbitre = \"3.2.0\"\nshellcheck = \"0.11.0\"\n",
             "[rust-maintenance.cargo-audit]\nversion = \"0.22.1\"\nrepository = \"https://github.com/rustsec/rustsec\"\n",
             "[rust-maintenance.cargo-deny]\nversion = \"0.19.0\"\nrepository = \"https://github.com/EmbarkStudios/cargo-deny\"\n",
         ),

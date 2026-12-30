@@ -129,11 +129,11 @@ pub fn diagnose_automation(repo_root: &Path) -> Result<DoctorReport, DevError> {
     let manifest = DevToolsManifest::load(repo_root)?;
     Ok(DoctorReport::new(vec![
         version_check(
-            "actionlint",
-            &manifest.actionlint,
-            "actionlint",
-            &["-version"],
-            "Update actionlint with the environment manager that owns it.",
+            "arbitre",
+            &manifest.arbitre,
+            "arbitre",
+            &["--version"],
+            "Update Arbitre with the environment manager that owns it.",
         ),
         version_check(
             "shellcheck",
@@ -185,11 +185,11 @@ pub fn diagnose(repo_root: &Path) -> Result<DoctorReport, DevError> {
             "Reinstall the pinned Node release to restore its bundled npm version.",
         ),
         version_check(
-            "actionlint",
-            &manifest.actionlint,
-            "actionlint",
-            &["-version"],
-            "Update actionlint with the environment manager that owns it.",
+            "arbitre",
+            &manifest.arbitre,
+            "arbitre",
+            &["--version"],
+            "Update Arbitre with the environment manager that owns it.",
         ),
         version_check(
             "shellcheck",

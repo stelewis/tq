@@ -8,7 +8,7 @@ This guide covers:
 - Docker-backed action image digests
 - frozen pre-commit hook revs in `.pre-commit-config.yaml`
 - Rust maintenance tool versions in `.github/actions/setup-rust-maintenance-tools/action.yml`
-- actionlint and ShellCheck versions in `.github/dev-tools.toml`
+- Arbitre and ShellCheck versions in `.github/dev-tools.toml`
 - scheduled review of Rust maintenance tools
 
 ## Enforcement and visibility
@@ -21,13 +21,13 @@ Dependabot proposes weekly updates for GitHub Actions and pre-commit hooks. Run 
 
 Run `cargo update` for the Rust lockfile, then use `cargo dev deps update --dry-run --repo-root .` before applying the remaining repository-owned dependency and toolchain updates. Cargo launches the harness, so the harness does not nest a Cargo lockfile mutation that its parent process would overwrite.
 
-The update plan selects the latest stable Rust, Python, uv, maturin, and Node releases without restricting their major or minor series. Prereleases are excluded. Review and resolve breaking changes rather than silently remaining on an older series. Node's bundled npm version comes from the official release index. Apply updates the manifest, Python/uv setup and publishing defaults, Node/npm metadata, dependency lockfiles, frozen hooks, and GitHub Action SHAs with their release comments, then verifies pin and automation policy. Review upstream ownership, releases, changed execution paths, installation behavior, and advisory results before applying; version discovery alone is not a security review. Scanner pins, ShellCheck, and actionlint's version/image-digest pair remain separately reviewed rotations.
+The update plan selects the latest stable Rust, Python, uv, maturin, and Node releases without restricting their major or minor series. Prereleases are excluded. Review and resolve breaking changes rather than silently remaining on an older series. Node's bundled npm version comes from the official release index. Apply updates the manifest, Python/uv setup and publishing defaults, Node/npm metadata, dependency lockfiles, frozen hooks, and GitHub Action SHAs with their release comments, then verifies pin and automation policy. Review upstream ownership, releases, changed execution paths, installation behavior, and advisory results before applying; version discovery alone is not a security review. Scanner pins, ShellCheck, and Arbitre’s version and Linux archive checksum remain separately reviewed rotations.
 
 Use `cargo dev deps audit-maintenance-tools --repo-root .` to run the scheduled Rust maintenance-tool subset locally. `cargo dev deps audit-latest --repo-root .` compares pinned tools with their latest stable releases and reports dependency drift. The exact npm version in `packageManager` follows the npm release bundled with the pinned Node version.
 
 Treat the currently pinned scanner releases as bootstrap trust. Before changing either scanner pin, use the existing trusted cargo-audit installation to audit the candidate release's published Cargo.lock, review its current crates.io owners and repository metadata, and only then update `.github/dev-tools.toml` and the setup-action default. CI repeats the metadata and lock checks after installation; it is verification of reviewed admission evidence, not a substitute for pre-rotation review.
 
-Node and npm versions are owned by `package.json`. Actionlint and ShellCheck versions are owned by `.github/dev-tools.toml`; developers install those versions with their environment manager. When actionlint changes, resolve the official image tag to its registry digest and update `automation.actionlint-image.digest` in the same change. Pin policy derives the required versioned image reference and rejects a stale workflow consumer.
+Node and npm versions are owned by `package.json`. Arbitre and ShellCheck versions are owned by `.github/dev-tools.toml`; developers install those versions with their environment manager. Verify the Linux amd64 archive with `gh attestation verify ARCHIVE -R jdx/arbitre` and update the CI version and SHA-256 together.
 
 ## GitHub Actions rotation
 
@@ -55,7 +55,7 @@ Do not pin to a moving major tag such as `@v4` or a branch name. Keep the human-
 
 ## Docker action rotation
 
-Docker-backed actions must use an immutable SHA-256 image digest. For actionlint, update its version and image digest in `.github/dev-tools.toml`; pin policy derives the required `docker://<repository>:<version>@sha256:<digest>` workflow reference from those fields.
+Docker-backed actions must use an immutable SHA-256 image digest.
 
 Resolve the digest from the trusted registry after reviewing the release and image provenance. Do not use mutable tags such as `latest`, a version tag without a digest, or a digest copied from an untrusted mirror.
 

@@ -135,8 +135,13 @@ fn automation_workflows_fail_closed_on_tooling_and_state_errors() {
     let ci = include_str!("../../../.github/workflows/ci.yml");
     let drift_action = include_str!("../../../.github/actions/sync-drift-issue/action.yml");
 
-    assert!(ci.contains("uses: docker://rhysd/actionlint:1.7.12@sha256:"));
-    assert!(ci.contains("::add-matcher::.github/actionlint-matcher.json"));
+    let (_, verified) = ci
+        .split_once("sha256sum --check --strict")
+        .expect("verify before extracting");
+    let (_, extracted) = verified
+        .split_once("tar -xzf")
+        .expect("extract verified archive");
+    assert!(extracted.contains("\"$dir/arbitre\" --profile correctness --no-online --no-baseline"));
     assert!(!ci.contains("git fetch --no-tags origin \"$BEFORE_SHA\" || true"));
     assert!(drift_action.contains("true|false)"));
     assert!(drift_action.contains("drift-detected must be exactly"));

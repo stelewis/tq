@@ -38,7 +38,7 @@ labeled_enum! {
         RustLint => "rust-lint",
         RustTests => "rust-tests",
         AutomationTools => "automation-tools",
-        Actionlint => "actionlint",
+        Arbitre => "arbitre",
         AutomationPolicy => "automation-policy",
         DocsSync => "docs-sync",
         ReleasePolicy => "release-policy",
@@ -54,7 +54,7 @@ impl CheckTask {
             Self::RustLint => "Rust lint",
             Self::RustTests => "Rust tests",
             Self::AutomationTools => "Workflow lint toolchain",
-            Self::Actionlint => "GitHub Actions syntax",
+            Self::Arbitre => "GitHub Actions syntax",
             Self::AutomationPolicy => "Automation policy",
             Self::DocsSync => "Generated docs",
             Self::ReleasePolicy => "Release policy",
@@ -94,7 +94,10 @@ impl CheckTask {
                     ".",
                 ],
             ),
-            Self::Actionlint => Invocation::new("actionlint", []),
+            Self::Arbitre => Invocation::new(
+                "arbitre",
+                ["--profile", "correctness", "--no-online", "--no-baseline"],
+            ),
             Self::AutomationPolicy => Invocation::new(
                 "cargo",
                 [
@@ -191,7 +194,7 @@ fn routine_tasks() -> Vec<CheckTask> {
         CheckTask::RustLint,
         CheckTask::RustTests,
         CheckTask::AutomationTools,
-        CheckTask::Actionlint,
+        CheckTask::Arbitre,
         CheckTask::AutomationPolicy,
     ]
 }
@@ -326,7 +329,7 @@ mod tests {
     fn nonzero_checks_are_findings_and_do_not_skip_later_tasks() {
         let mut calls = 0;
         let report = run_plan(
-            &plan(vec![CheckTask::RustFormat, CheckTask::Actionlint]),
+            &plan(vec![CheckTask::RustFormat, CheckTask::Arbitre]),
             |_| {
                 calls += 1;
                 Ok(Captured {
@@ -352,9 +355,9 @@ mod tests {
 
     #[test]
     fn execution_errors_abort_the_check_run() {
-        let error = run_plan(&plan(vec![CheckTask::Actionlint]), |_| {
+        let error = run_plan(&plan(vec![CheckTask::Arbitre]), |_| {
             Err(DevError::CommandIo {
-                program: "actionlint".to_owned(),
+                program: "arbitre".to_owned(),
                 args: Vec::new(),
                 source: io::Error::new(io::ErrorKind::NotFound, "missing"),
             })

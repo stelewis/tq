@@ -10,14 +10,15 @@ The main CI workflow enforces:
 - hygiene hooks via `pre-commit`
 - formatting via `cargo fmt --all --check`
 - Rust lint via `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- GitHub Actions syntax, expression, security, and shell validation via pinned `actionlint` with pinned ShellCheck integration
+- GitHub Actions validation with Arbitre's correctness profile and ShellCheck
 - repository automation semantics via `cargo dev policy verify-automation --repo-root .`
 - advisory runtime dependency check via `cargo dev runtime-deps ...` only on pull requests when `Cargo.lock` or `Cargo.toml` change; reports whether the shipped CLI dependency graph changed without blocking the PR
 - docs sync via `cargo run -p tq-docsgen --locked -- generate all` only when docs contract inputs, generated reference outputs, `crates/tq-docsgen/**`, `crates/tq-cli/**`, or `crates/tq-rules/**` change
 - docs site build via `npm run docs:build` only when docs content, docs toolchain files, or docs generator inputs change
 - tests via `cargo test --workspace --locked`
 - release-policy validation via `cargo dev policy verify-release --repo-root .`
-- build validation via `cargo build`, `uv build --sdist`, a release-wheel matrix for Linux x86_64, macOS x86_64, macOS arm64, and Windows x86_64, artifact policy verification, built artifact entrypoint smoke checks, and Linux wheel plus sdist compatibility smoke checks across Python 3.11 to 3.14
+- build validation via `cargo build`, `uv build --sdist`, artifact policy checks and Linux wheel plus sdist compatibility smoke checks across Python 3.11 to 3.15
+- on release tag pushes and manual runs only, native wheel builds and smoke checks for Linux x86_64, macOS x86_64, macOS arm64 and Windows x86_64
 - secret scanning via `gitleaks` on every push and pull request, with GitHub secret scanning enabled on the repository
 - Rust dependency security checks via `cargo audit` and `cargo deny` only when Rust dependency or Rust security-policy files change
 - Python dependency checks via `uv audit --locked` without installing the project
@@ -47,7 +48,7 @@ The `cargo dev change-scope` command owns CI path classification. Unknown change
 
 The same automation policy discovers every workflow and job. It requires positive job timeouts, rejects workflow-global write permissions and `write-all`, centralizes npm dependency installation behind `npm ci --ignore-scripts`, verifies immutable external references, and validates active Dependabot coverage. New workflow files and jobs therefore enter the policy automatically instead of relying on a manually maintained test list.
 
-Pinned `actionlint` complements these repository-specific rules with full GitHub workflow parsing, expression and context typing, action input/output checks, reusable-workflow validation, injection checks, and embedded shell analysis through ShellCheck. Neither layer substitutes for the other. Local orchestration belongs to `cargo dev check`, which verifies and invokes the pinned `actionlint` and ShellCheck executables from `PATH`. CI provisioning remains at the workflow boundary and uses actionlint's official image, which includes actionlint, ShellCheck, and pyflakes; the manifest-owned version and immutable image digest are stricter than the upstream download script, which does not verify the downloaded archive. Pin policy requires the workflow to consume the exact versioned digest. CI registers actionlint's version-pinned problem matcher so findings annotate affected workflow lines.
+Arbitre checks workflow syntax, expressions and embedded scripts offline with the correctness profile and no baseline. `cargo dev check` verifies the local Arbitre and ShellCheck pins. CI checks the Linux archive against a reviewed SHA-256 before extraction, requires the runner's ShellCheck and emits GitHub annotations.
 
 Dependabot covers manifest and lockfile updates. Local maintenance uses `cargo update --dry-run` when an immediate compatible-drift review is needed. This complements other policy checks: `cargo audit` scans the raw lock, `cargo deny` enforces graph-aware advisories, explicit bans, licenses, and source policy, and `npm audit --package-lock-only` covers the docs lockfile.
 
