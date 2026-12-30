@@ -117,7 +117,7 @@ pub fn audit_security(repo_root: &Path) -> Result<AuditReport, DevError> {
             },
             AuditCommand {
                 name: "npm-audit",
-                invocation: Invocation::new("npm", ["audit", "--audit-level", "moderate"]),
+                invocation: Invocation::new("npm", ["audit", "--package-lock-only"]),
                 signal: FindingsSignal::ExitCodeOne,
                 remediation: Some(
                     "Update the affected docs dependency and review package-lock.json.",

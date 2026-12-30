@@ -163,7 +163,7 @@ pub fn plan(
         ),
         PlannedAction::command(
             "Update npm dependencies",
-            Invocation::new("npm", ["update"]),
+            Invocation::new("npm", ["update", "--ignore-scripts"]),
         ),
         PlannedAction::command(
             "Synchronize npm lockfile toolchain metadata",
@@ -174,7 +174,18 @@ pub fn plan(
         ),
         PlannedAction::command(
             "Freeze-update pre-commit hooks",
-            Invocation::new("uv", ["run", "prek", "autoupdate", "--freeze"]),
+            Invocation::new(
+                "uv",
+                [
+                    "run",
+                    "--locked",
+                    "--only-group",
+                    "dev",
+                    "prek",
+                    "update",
+                    "--freeze",
+                ],
+            ),
         ),
     ]);
     Ok(ActionPlan::new("Dependency update", actions))
